@@ -67,8 +67,11 @@ module Sinatra
     def put(*args, &block)      super(*route_args(args), &block)  end
 
     def route(*args, &block)
+	::Kernel::warn("[DEBUG] >>> Entering route(args=<#{args.class}>,block=<#{block.class}>)")
       options = Hash === args.last ? args.pop : {}
       routes = [*args.pop]
+	::Kernel::warn("[DEBUG] route(args=<#{args.class}>,block=<#{block.class}>): routes → <#{routes.class}>")
+	::Kernel::warn("[DEBUG] <<< Exiting route(args=<#{args.class}>,block=<#{block.class}>)")
       args.each do |verb|
         verb = verb.to_s.upcase if Symbol === verb
         routes.each do |route|
@@ -80,7 +83,9 @@ module Sinatra
     private
 
     def route_args(args)
+	::Kernel::warn("[DEBUG] >>> Entering route_args(args=<#{args.class}>)")
       options = Hash === args.last ? args.pop : {}
+	::Kernel::warn("[DEBUG] <<< Exiting route_args(args=<#{args.class}>)")
       [args, options]
     end
   end

@@ -79,25 +79,35 @@ module Rack
                       escaper: defined?(EscapeUtils) ? EscapeUtils : self
 
       def initialize(*)
+		::Kernel::warn("[DEBUG] >>> Entering initialize()")
         super
 
         modes       = Array options[:escape]
+		::Kernel::warn("[DEBUG] initialize(): modes → <#{modes.class}>")
         @escaper    = options[:escaper]
         @html       = modes.include? :html
         @javascript = modes.include? :javascript
         @url        = modes.include? :url
 
+		::Kernel::warn("[ERROR] Throwing exception from initialize()")
+        ::Kernel::warn("[DEBUG] <<< Exiting initialize()")
         return unless @javascript && (!@escaper.respond_to? :escape_javascript)
 
         raise('Use EscapeUtils for JavaScript escaping.')
       end
 
       def call(env)
+		::Kernel::warn("[DEBUG] >>> Entering call(env=<#{env.class}>)")
         request  = Request.new(env)
         get_was  = handle(request.GET)
+		::Kernel::warn("[DEBUG] call(env=<#{env.class}>): get_was → <#{get_was.class}>")
         post_was = begin
+		::Kernel::warn("[DEBUG] call(env=<#{env.class}>): request → <#{request.class}>")
+		::Kernel::warn("[DEBUG] call(env=<#{env.class}>): post_was → <#{post_was.class}>")
+		::Kernel::warn("[DEBUG] <<< Exiting call(env=<#{env.class}>)")
           handle(request.POST)
         rescue StandardError
+		::Kernel::warn("[ERROR] Exception in call(env=<#{env.class}>)")
           nil
         end
         app.call env
@@ -107,12 +117,16 @@ module Rack
       end
 
       def handle(hash)
+		::Kernel::warn("[DEBUG] >>> Entering handle(hash=<redacted>)")
         was = hash.dup
         hash.replace escape(hash)
+		::Kernel::warn("[DEBUG] handle(hash=<redacted>): was → <#{was.class}>")
+		::Kernel::warn("[DEBUG] <<< Exiting handle(hash=<redacted>)")
         was
       end
 
       def escape(object)
+		::Kernel::warn("[DEBUG] >>> Entering escape(object=<#{object.class}>)")
         case object
         when Hash   then escape_hash(object)
         when Array  then object.map { |o| escape(o) }
@@ -122,15 +136,19 @@ module Rack
       end
 
       def escape_hash(hash)
+		::Kernel::warn("[DEBUG] >>> Entering escape_hash(hash=<redacted>)")
         hash = hash.dup
         hash.each { |k, v| hash[k] = escape(v) }
+		::Kernel::warn("[DEBUG] <<< Exiting escape_hash(hash=<redacted>)")
         hash
       end
 
       def escape_string(str)
         str = @escaper.escape_url(str)        if @url
+		::Kernel::warn("[DEBUG] >>> Entering escape_string(str=<#{str.class}>)")
         str = @escaper.escape_html(str)       if @html
         str = @escaper.escape_javascript(str) if @javascript
+		::Kernel::warn("[DEBUG] <<< Exiting escape_string(str=<#{str.class}>)")
         str
       end
     end

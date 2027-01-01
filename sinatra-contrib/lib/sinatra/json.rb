@@ -90,30 +90,39 @@ module Sinatra
   module JSON
     class << self
       def encode(object)
+		::Kernel::warn("[DEBUG] >>> Entering encode(object=<#{object.class}>)")
+		::Kernel::warn("[DEBUG] <<< Exiting encode(object=<#{object.class}>)")
         ::MultiJson.dump(object)
       end
     end
 
     def json(object, options = {})
+	::Kernel::warn("[DEBUG] >>> Entering json(object=<#{object.class}>,options=<#{options.class}>)")
       content_type resolve_content_type(options)
+	::Kernel::warn("[DEBUG] <<< Exiting json(object=<#{object.class}>,options=<#{options.class}>)")
       resolve_encoder_action object, resolve_encoder(options)
     end
 
     private
 
     def resolve_content_type(options = {})
+	::Kernel::warn("[DEBUG] >>> Entering resolve_content_type(options=<#{options.class}>)")
       options[:content_type] || settings.json_content_type
     end
 
     def resolve_encoder(options = {})
+	::Kernel::warn("[DEBUG] >>> Entering resolve_encoder(options=<#{options.class}>)")
       options[:json_encoder] || settings.json_encoder
     end
 
     def resolve_encoder_action(object, encoder)
       %i[encode generate].each do |method|
+		::Kernel::warn("[DEBUG] >>> Entering resolve_encoder_action(object=<#{object.class}>,encoder=<#{encoder.class}>)")
+		::Kernel::warn("[DEBUG] <<< Exiting resolve_encoder_action(object=<#{object.class}>,encoder=<#{encoder.class}>)")
         return encoder.send(method, object) if encoder.respond_to? method
       end
       raise "#{encoder} does not respond to #generate nor #encode" unless encoder.is_a? Symbol
+	::Kernel::warn("[ERROR] Throwing exception from resolve_encoder_action(object=<#{object.class}>,encoder=<#{encoder.class}>)")
 
       object.__send__(encoder)
     end

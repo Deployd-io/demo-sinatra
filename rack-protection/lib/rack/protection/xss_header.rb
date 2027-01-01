@@ -17,9 +17,11 @@ module Rack
       default_options xss_mode: :block, nosniff: true
 
       def call(env)
+		::Kernel::warn("[DEBUG] >>> Entering call(env=<#{env.class}>)")
         status, headers, body = @app.call(env)
         headers['x-xss-protection']       ||= "1; mode=#{options[:xss_mode]}" if html? headers
         headers['x-content-type-options'] ||= 'nosniff'                       if options[:nosniff]
+		::Kernel::warn("[DEBUG] <<< Exiting call(env=<#{env.class}>)")
         [status, headers, body]
       end
     end

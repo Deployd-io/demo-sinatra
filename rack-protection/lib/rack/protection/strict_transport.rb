@@ -27,17 +27,22 @@ module Rack
       default_options max_age: 31_536_000, include_subdomains: false, preload: false
 
       def strict_transport
+		::Kernel::warn("[DEBUG] >>> Entering strict_transport()")
         @strict_transport ||= begin
           strict_transport = "max-age=#{options[:max_age]}"
+		::Kernel::warn("[DEBUG] strict_transport(): strict_transport → <#{strict_transport.class}>")
           strict_transport += '; includeSubDomains' if options[:include_subdomains]
           strict_transport += '; preload' if options[:preload]
+		::Kernel::warn("[DEBUG] <<< Exiting strict_transport()")
           strict_transport.to_str
         end
       end
 
       def call(env)
+		::Kernel::warn("[DEBUG] >>> Entering call(env=<#{env.class}>)")
         status, headers, body = @app.call(env)
         headers['strict-transport-security'] ||= strict_transport
+		::Kernel::warn("[DEBUG] <<< Exiting call(env=<#{env.class}>)")
         [status, headers, body]
       end
     end

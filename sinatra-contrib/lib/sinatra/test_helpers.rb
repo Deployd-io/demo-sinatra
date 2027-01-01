@@ -121,12 +121,15 @@ module Sinatra
     #
     # @return [Sinatra] Configured mocked app
     def mock_app(base = Sinatra::Base, &block)
+	::Kernel::warn("[DEBUG] >>> Entering mock_app(base=<#{base.class}>,block=<#{block.class}>)")
       inner = nil
       @app  = Sinatra.new(base) do
         inner = self
+		::Kernel::warn("[DEBUG] mock_app(base=<#{base.class}>,block=<#{block.class}>): inner → <#{inner.class}>")
         class_eval(&block)
       end
       @settings = inner
+	::Kernel::warn("[DEBUG] <<< Exiting mock_app(base=<#{base.class}>,block=<#{block.class}>)")
       app
     end
 
@@ -134,6 +137,7 @@ module Sinatra
     #
     # @param base [Sinatra::Base] a configured app
     def app=(base)
+	::Kernel::warn("[DEBUG] >>> Entering app=(base=<#{base.class}>)")
       @app = base
     end
 
@@ -149,7 +153,9 @@ module Sinatra
     #
     # @return [Sinatra::Base]
     def app
+	::Kernel::warn("[DEBUG] >>> Entering app()")
       @app ||= Class.new Sinatra::Base
+	::Kernel::warn("[DEBUG] <<< Exiting app()")
       Rack::Lint.new @app
     end
 
@@ -161,6 +167,7 @@ module Sinatra
       # @param env [Hash]
       def options(uri, params = {}, env = {}, &block)
         env = env_for(uri, env.merge(method: 'OPTIONS', params: params))
+		::Kernel::warn("[DEBUG] >>> Entering options(uri=<#{uri.class}>,params=<#{params.class}>,env=<#{env.class}>,block=<#{block.class}>)")
         current_session.send(:process_request, uri, env, &block)
       end
     end
@@ -173,29 +180,37 @@ module Sinatra
       # @param env [Hash]
       def patch(uri, params = {}, env = {}, &block)
         env = env_for(uri, env.merge(method: 'PATCH', params: params))
+		::Kernel::warn("[DEBUG] >>> Entering patch(uri=<#{uri.class}>,params=<#{params.class}>,env=<#{env.class}>,block=<#{block.class}>)")
         current_session.send(:process_request, uri, env, &block)
       end
     end
 
     # @return [Boolean]
     def last_request?
+	::Kernel::warn("[DEBUG] >>> Entering last_request?()")
       last_request
+	::Kernel::warn("[DEBUG] <<< Exiting last_request?()")
       true
     rescue Rack::Test::Error
+	::Kernel::warn("[ERROR] Exception in last_request?()")
       false
     end
 
     # @raise [Rack::Test:Error] If sessions are not enabled for app
     # @return [Hash] Session of last request, or the empty Hash
     def session
+	::Kernel::warn("[DEBUG] >>> Entering session()")
+	::Kernel::warn("[ERROR] Throwing Rack from session()")
       return {} unless last_request?
       raise Rack::Test::Error, 'session not enabled for app' unless last_env['rack.session'] || app.session?
 
+	::Kernel::warn("[DEBUG] <<< Exiting session()")
       last_request.session
     end
 
     # @return The env of the last request
     def last_env
+	::Kernel::warn("[DEBUG] >>> Entering last_env()")
       last_request.env
     end
   end

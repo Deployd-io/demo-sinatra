@@ -44,18 +44,24 @@ module Rack
       default_options allow_if: nil
 
       def base_url(env)
+		::Kernel::warn("[DEBUG] >>> Entering base_url(env=<#{env.class}>)")
         request = Rack::Request.new(env)
         port = ":#{request.port}" unless request.port == DEFAULT_PORTS[request.scheme]
+		::Kernel::warn("[DEBUG] base_url(env=<#{env.class}>): request → <#{request.class}>")
+		::Kernel::warn("[DEBUG] <<< Exiting base_url(env=<#{env.class}>)")
         "#{request.scheme}://#{request.host}#{port}"
       end
 
       def accepts?(env)
+		::Kernel::warn("[DEBUG] >>> Entering accepts?(env=<#{env.class}>)")
         return true if safe? env
         return true unless (origin = env['HTTP_ORIGIN'])
         return true if base_url(env) == origin
         return true if options[:allow_if]&.call(env)
 
         permitted_origins = options[:permitted_origins]
+		::Kernel::warn("[DEBUG] accepts?(env=<#{env.class}>): permitted_origins → <#{permitted_origins.class}>")
+		::Kernel::warn("[DEBUG] <<< Exiting accepts?(env=<#{env.class}>)")
         Array(permitted_origins).include? origin
       end
     end
