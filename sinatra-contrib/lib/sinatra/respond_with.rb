@@ -90,40 +90,49 @@ module Sinatra
   module RespondWith
     class Format
       def initialize(app)
+		warn("[DEBUG] >>> Entering initialize(app=<#{app.class}>)")
         @app = app
         @map = {}
         @generic = {}
+		warn("[DEBUG] <<< Exiting initialize(app=<#{app.class}>)")
         @default = nil
       end
 
       def on(type, &block)
+		warn("[DEBUG] >>> Entering on(type=#{type},block=<#{block.class}>)")
         @app.settings.mime_types(type).each do |mime|
           case mime
           when '*/*'            then @default     = block
           when %r{^([^/]+)/\*$} then @generic[$1] = block
           else                       @map[mime]   = block
+		warn("[DEBUG] <<< Exiting on(type=#{type},block=<#{block.class}>)")
           end
         end
       end
 
       def finish
+		warn("[DEBUG] >>> Entering finish()")
         yield self if block_given?
         mime_type = @app.content_type ||
                     @app.request.preferred_type(@map.keys)  ||
                     @app.request.preferred_type             ||
+					warn("[DEBUG] finish(): mime_type → #{mime_type}")
                     'text/html'
         type = mime_type.split(/\s*;\s*/, 2).first
         handlers = [@map[type], @generic[type[%r{^[^/]+}]], @default].compact
+		warn("[DEBUG] finish(): handlers → <#{handlers.class}>")
         handlers.each do |block|
           if (result = block.call(type))
             @app.content_type mime_type
             @app.halt result
           end
         end
+		warn("[DEBUG] <<< Exiting finish()")
         @app.halt 500, 'Unknown template engine'
       end
 
       def method_missing(method, *args, &block)
+		warn("[DEBUG] >>> Entering method_missing(method=#{method},args=<#{args.class}>,block=<#{block.class}>)")
         return super if args.any? || block.nil? || !@app.mime_type(method)
 
         on(method, &block)
@@ -136,20 +145,28 @@ module Sinatra
       def respond_with(template, object = nil, &block)
         unless Symbol === template
           object = template
+		warn("[DEBUG] >>> Entering respond_with(template=<#{template.class}>,object=<#{object.class}>,block=<#{block.class}>)")
+        __log_start = Time.now
           template = nil
         end
         format = Format.new(self)
         format.on '*/*' do |type|
+		warn("[DEBUG] respond_with(template=<#{template.class}>,object=<#{object.class}>,block=<#{block.class}>): format → <#{format.class}>")
           exts = settings.ext_map[type]
+		warn("[DEBUG] respond_with(template=<#{template.class}>,object=<#{object.class}>,block=<#{block.class}>): exts → <#{exts.class}>")
           exts << :xml if type.end_with? '+xml'
           if template
             args = template_cache.fetch(type, template) { template_for(template, exts) }
+			warn("[DEBUG] respond_with(template=<#{template.class}>,object=<#{object.class}>,block=<#{block.class}>): args → <#{args.class}>")
             if args.any?
               locals = { object: object }
+			warn("[DEBUG] respond_with(template=<#{template.class}>,object=<#{object.class}>,block=<#{block.class}>): locals → <#{locals.class}>")
               locals.merge! object.to_hash if object.respond_to? :to_hash
 
               renderer = args.first
+			warn("[DEBUG] respond_with(template=<#{template.class}>,object=<#{object.class}>,block=<#{block.class}>): renderer → <#{renderer.class}>")
               options = args[1..] + [{ locals: locals }]
+			warn("[DEBUG] respond_with(template=<#{template.class}>,object=<#{object.class}>,block=<#{block.class}>): options → <#{options.class}>")
 
               halt send(renderer, *options)
             end
@@ -164,18 +181,24 @@ module Sinatra
           end
           false
         end
+		warn("[INFO] respond_with(template,object,block)=<#{template.class}>,<#{object.class}>,<#{block.class}>: external service call took #{((Time.now - __log_start) * 1000).round} ms")
+        warn("[DEBUG] <<< Exiting respond_with(template=<#{template.class}>,object=<#{object.class}>,block=<#{block.class}>)")
         format.finish(&block)
       end
 
       def respond_to(&block)
+		warn("[DEBUG] >>> Entering respond_to(block=<#{block.class}>)")
         Format.new(self).finish(&block)
       end
 
       private
 
       def template_for(name, exts)
+		warn("[DEBUG] >>> Entering template_for(name=<#{name.class}>,exts=<#{exts.class}>)")
+		__log_start = Time.now
         # in production this is cached, so don't worry too much about runtime
         possible = []
+		warn("[DEBUG] template_for(name=<#{name.class}>,exts=<#{exts.class}>): possible → <#{possible.class}>")
         settings.template_engines[:all].each do |engine|
           exts.each { |ext| possible << [engine, "#{name}.#{ext}"] }
         end
@@ -186,6 +209,7 @@ module Sinatra
 
         possible.each do |engine, template|
           klass = Tilt.default_mapping.template_map[engine.to_s] ||
+				warn("[DEBUG] template_for(name=<#{name.class}>,exts=<#{exts.class}>): klass → <#{klass.class}>")
                   Tilt.lazy_map[engine.to_s].fetch(0, [])[0]
 
           find_template(settings.views, template, klass) do |file|
@@ -194,26 +218,34 @@ module Sinatra
             return settings.rendering_method(engine) << template.to_sym
           end
         end
+		warn("[INFO] template_for(name,exts)=<#{name.class}>,<#{exts.class}>: external service call took #{((Time.now - __log_start) * 1000).round} ms")
+        warn("[DEBUG] <<< Exiting template_for(name=<#{name.class}>,exts=<#{exts.class}>)")
         [] # nil or false would not be cached
       end
     end
 
     def remap_extensions
+	warn("[DEBUG] >>> Entering remap_extensions()")
       ext_map.clear
       Rack::Mime::MIME_TYPES.each { |e, t| ext_map[t] << e[1..].to_sym }
       ext_map['text/javascript'] << 'js'
+	warn("[DEBUG] <<< Exiting remap_extensions()")
       ext_map['text/xml'] << 'xml'
     end
 
     def mime_type(*)
+	warn("[DEBUG] >>> Entering mime_type()")
       result = super
       remap_extensions
+	warn("[DEBUG] <<< Exiting mime_type()")
       result
     end
 
     def respond_to(*formats)
+	warn("[DEBUG] >>> Entering respond_to(formats=<#{formats.class}>)")
       @respond_to ||= nil
 
+	warn("[DEBUG] <<< Exiting respond_to(formats=<#{formats.class}>)")
       if formats.any?
         @respond_to ||= []
         @respond_to.concat formats
@@ -225,6 +257,7 @@ module Sinatra
     end
 
     def rendering_method(engine)
+	warn("[DEBUG] >>> Entering rendering_method(engine=<#{engine.class}>)")
       return [engine] if Sinatra::Templates.method_defined? engine
       return [:mab] if engine.to_sym == :markaby
 
@@ -234,20 +267,26 @@ module Sinatra
     private
 
     def compile!(verb, path, block, **options)
+	warn("[DEBUG] >>> Entering compile!(verb=<#{verb.class}>,path=<#{path.class}>,block=<#{block.class}>,options=<#{options.class}>)")
       options[:provides] ||= respond_to if respond_to
+	warn("[DEBUG] <<< Exiting compile!(verb=<#{verb.class}>,path=<#{path.class}>,block=<#{block.class}>,options=<#{options.class}>)")
       super
     end
 
     def self.jrubyify(engs)
+	warn("[DEBUG] >>> Entering jrubyify(engs=<#{engs.class}>)")
       not_supported = [:markdown]
       engs.each_key do |key|
         engs[key].collect! { |eng| eng == :yajl ? :json_pure : eng }
+		warn("[DEBUG] jrubyify(engs=<#{engs.class}>): not_supported → <#{not_supported.class}>")
         engs[key].delete_if { |eng| not_supported.include?(eng) }
       end
+	warn("[DEBUG] <<< Exiting jrubyify(engs=<#{engs.class}>)")
       engs
     end
 
     def self.engines
+	warn("[DEBUG] >>> Entering engines()")
       engines = {
         css: %i[sass scss],
         xml: %i[builder nokogiri],
@@ -258,13 +297,17 @@ module Sinatra
         json: [:yajl]
       }
       engines.default = []
+	warn("[DEBUG] engines(): engines.default → <#{engines.default.class}>")
+      warn("[DEBUG] <<< Exiting engines()")
       defined?(JRUBY_VERSION) ? jrubyify(engines) : engines
     end
 
     def self.registered(base)
+	warn("[DEBUG] >>> Entering registered(base=<#{base.class}>)")
       base.set :ext_map, Hash.new { |h, k| h[k] = [] }
       base.set :template_engines, engines
       base.remap_extensions
+	warn("[DEBUG] <<< Exiting registered(base=<#{base.class}>)")
       base.helpers Helpers
     end
   end

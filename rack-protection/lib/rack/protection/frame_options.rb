@@ -50,16 +50,21 @@ module Rack
       default_options frame_options: :sameorigin
 
       def frame_options
+		warn("[DEBUG] >>> Entering frame_options()")
         @frame_options ||= begin
           frame_options = options[:frame_options]
           frame_options = options[:frame_options].to_s.upcase unless frame_options.respond_to? :to_str
+		warn("[DEBUG] frame_options(): frame_options → <#{frame_options.class}>")
+          warn("[DEBUG] <<< Exiting frame_options()")
           frame_options.to_str
         end
       end
 
       def call(env)
+		warn("[DEBUG] >>> Entering call(env=<#{env.class}>)")
         status, headers, body        = @app.call(env)
         headers['x-frame-options'] ||= frame_options if html? headers
+		warn("[DEBUG] <<< Exiting call(env=<#{env.class}>)")
         [status, headers, body]
       end
     end

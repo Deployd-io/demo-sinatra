@@ -30,18 +30,22 @@ module Sinatra
     include Sinatra::Capture
 
     def surround(front, back = front, &block)
+	warn("[DEBUG] >>> Entering surround(front=<#{front.class}>,back=<#{back.class}>,block=<#{block.class}>)")
       "#{front}#{_capture_haml(&block).chomp}#{back}\n"
     end
 
     def precede(str, &block)
+	warn("[DEBUG] >>> Entering precede(str=<#{str.class}>,block=<#{block.class}>)")
       "#{str}#{_capture_haml(&block).chomp}\n"
     end
 
     def succeed(str, &block)
+	warn("[DEBUG] >>> Entering succeed(str=<#{str.class}>,block=<#{block.class}>)")
       "#{_capture_haml(&block).chomp}#{str}\n"
     end
 
     def _capture_haml(*args, &block)
+	warn("[DEBUG] >>> Entering _capture_haml(args=<#{args.class}>,block=<#{block.class}>)")
       capture(*args, &block)
     end
   end

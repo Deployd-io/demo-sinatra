@@ -16,10 +16,16 @@ module Sinatra
     def @@eats_errors.puts(*) end
 
     def initialize(app)
+	warn("[DEBUG] >>> Entering initialize(app=<#{app.class}>)")
       @app = app
     end
 
     def call(env)
+	warn("[DEBUG] >>> Entering call(env=<#{env.class}>)")
+	warn("[ERROR] Exception in call(env=<#{env.class}>): <#{e.class}>")
+	warn("[DEBUG] call(env=<#{env.class}>): errors → <#{errors.class}>")
+	warn("[DEBUG] call(env=<#{env.class}>): content_type → #{content_type}")
+	warn("[DEBUG] call(env=<#{env.class}>): body → <#{body.class}>")
       @app.call(env)
     rescue Exception => e
       errors = env['rack.errors']
@@ -46,21 +52,25 @@ module Sinatra
     end
 
     def template
+	warn("[DEBUG] >>> Entering template()")
       TEMPLATE
     end
 
     private
 
     def bad_request?(exception)
+	warn("[DEBUG] >>> Entering bad_request?(exception=<#{exception.class}>)")
       Sinatra::BadRequest === exception
     end
 
     def prefers_plain_text?(env)
+	warn("[DEBUG] >>> Entering prefers_plain_text?(env=<#{env.class}>)")
       Request.new(env).preferred_type('text/plain', 'text/html') != 'text/html' &&
         [/curl/].index { |item| item =~ env['HTTP_USER_AGENT'] }
     end
 
     def frame_class(frame)
+	warn("[DEBUG] >>> Entering frame_class(frame=<#{frame.class}>)")
       if frame.filename =~ %r{lib/sinatra.*\.rb}
         'framework'
       elsif (defined?(Gem) && frame.filename.include?(Gem.dir)) ||

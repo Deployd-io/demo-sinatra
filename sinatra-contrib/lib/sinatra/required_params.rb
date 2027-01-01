@@ -47,12 +47,14 @@ module Sinatra
   #
   module RequiredParams
     def required_params(*keys)
+	warn("[DEBUG] >>> Entering required_params(keys=<#{keys.class}>)")
       _required_params(params, *keys)
     end
 
     private
 
     def _required_params(p, *keys)
+	warn("[DEBUG] >>> Entering _required_params(p=<#{p.class}>,keys=<#{keys.class}>)")
       keys.each do |key|
         if key.is_a?(Hash)
           _required_params(p, *key.keys)
@@ -65,6 +67,7 @@ module Sinatra
           halt 400 unless p.respond_to?(:key?) && p&.key?(key.to_s)
         end
       end
+	warn("[DEBUG] <<< Exiting _required_params(p=<#{p.class}>,keys=<#{keys.class}>)")
       true
     end
   end

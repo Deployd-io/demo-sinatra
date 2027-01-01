@@ -121,12 +121,15 @@ module Sinatra
     #
     # @return [Sinatra] Configured mocked app
     def mock_app(base = Sinatra::Base, &block)
+	warn("[DEBUG] >>> Entering mock_app(base=<#{base.class}>,block=<#{block.class}>)")
       inner = nil
       @app  = Sinatra.new(base) do
         inner = self
+		warn("[DEBUG] mock_app(base=<#{base.class}>,block=<#{block.class}>): inner → <#{inner.class}>")
         class_eval(&block)
       end
       @settings = inner
+	warn("[DEBUG] <<< Exiting mock_app(base=<#{base.class}>,block=<#{block.class}>)")
       app
     end
 
@@ -134,6 +137,9 @@ module Sinatra
     #
     # @param base [Sinatra::Base] a configured app
     def app=(base)
+	warn("[DEBUG] >>> Entering app=(base=<#{base.class}>)")
+	warn("[DEBUG] >>> Entering app()")
+	warn("[DEBUG] <<< Exiting app()")
       @app = base
     end
 
@@ -161,6 +167,7 @@ module Sinatra
       # @param env [Hash]
       def options(uri, params = {}, env = {}, &block)
         env = env_for(uri, env.merge(method: 'OPTIONS', params: params))
+		warn("[DEBUG] >>> Entering options(uri=<#{uri.class}>,params=<#{params.class}>,env=<#{env.class}>,block=<#{block.class}>)")
         current_session.send(:process_request, uri, env, &block)
       end
     end
@@ -173,29 +180,37 @@ module Sinatra
       # @param env [Hash]
       def patch(uri, params = {}, env = {}, &block)
         env = env_for(uri, env.merge(method: 'PATCH', params: params))
+		warn("[DEBUG] >>> Entering patch(uri=<#{uri.class}>,params=<#{params.class}>,env=<#{env.class}>,block=<#{block.class}>)")
         current_session.send(:process_request, uri, env, &block)
       end
     end
 
     # @return [Boolean]
     def last_request?
+	warn("[DEBUG] >>> Entering last_request?()")
       last_request
+	warn("[DEBUG] <<< Exiting last_request?()")
       true
     rescue Rack::Test::Error
+	warn("[ERROR] Exception in last_request?()")
       false
     end
 
     # @raise [Rack::Test:Error] If sessions are not enabled for app
     # @return [Hash] Session of last request, or the empty Hash
     def session
+	warn("[DEBUG] >>> Entering session()")
+	warn("[ERROR] Throwing Rack from session()")
       return {} unless last_request?
       raise Rack::Test::Error, 'session not enabled for app' unless last_env['rack.session'] || app.session?
 
+	warn("[DEBUG] <<< Exiting session()")
       last_request.session
     end
 
     # @return The env of the last request
     def last_env
+	warn("[DEBUG] >>> Entering last_env()")
       last_request.env
     end
   end

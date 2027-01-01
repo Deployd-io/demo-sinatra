@@ -49,6 +49,7 @@ module Sinatra
   #
   module CustomLogger
     def logger
+	logger.debug(">>> Entering logger()")
       if settings.respond_to?(:logger)
         settings.logger
       else

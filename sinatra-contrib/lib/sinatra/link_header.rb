@@ -56,14 +56,17 @@ module Sinatra
     # prefetch given resources (only supported by Opera and Firefox at the
     # moment).
     def prefetch(*urls)
+	warn("[DEBUG] >>> Entering prefetch(urls=<#{urls.class}>)")
       link(:prefetch, *urls)
     end
 
     ##
     # Sets Link HTTP header and returns HTML tags for using stylesheets.
     def stylesheet(*urls)
+	warn("[DEBUG] >>> Entering stylesheet(urls=<#{urls.class}>)")
       urls << {} unless urls.last.respond_to? :to_hash
       urls.last[:type] ||= mime_type(:css)
+	warn("[DEBUG] <<< Exiting stylesheet(urls=<#{urls.class}>)")
       link(:stylesheet, *urls)
     end
 
@@ -81,18 +84,24 @@ module Sinatra
     #   # Multiple URLs
     #   link :stylesheet, '/a.css', '/b.css'
     def link(*urls)
+	warn("[DEBUG] >>> Entering link(urls=<#{urls.class}>)")
       opts          = urls.last.respond_to?(:to_hash) ? urls.pop : {}
       opts[:rel]    = urls.shift unless urls.first.respond_to? :to_str
+	warn("[DEBUG] link(urls=<#{urls.class}>): opts → <#{opts.class}>")
       options       = opts.map { |k, v| " #{k}=#{v.to_s.inspect}" }
+	warn("[DEBUG] link(urls=<#{urls.class}>): options → <#{options.class}>")
       html_pattern  = "<link href=\"%s\"#{options.join} />"
+	warn("[DEBUG] link(urls=<#{urls.class}>): html_pattern → <#{html_pattern.class}>")
       http_pattern  = ['<%s>', *options].join ';'
       link          = (response['Link'] ||= '')
 
       link = response['Link'] = +link
+	warn("[DEBUG] link(urls=<#{urls.class}>): link → <#{link.class}>")
 
       urls.map do |url|
         link << "," unless link.empty?
         link << (http_pattern % url)
+		warn("[DEBUG] <<< Exiting link(urls=<#{urls.class}>)")
         html_pattern % url
       end.join
     end
@@ -116,16 +125,19 @@ module Sinatra
     #   %head= link_headers
     #   %body= yield
     def link_headers
+	warn("[DEBUG] >>> Entering link_headers()")
       yield if block_given?
       return '' unless response.include? 'Link'
 
       response['Link'].split(",").map do |line|
         url, *opts = line.split(';').map(&:strip)
+		warn("[DEBUG] <<< Exiting link_headers()")
         "<link href=\"#{url[1..-2]}\" #{opts.join ' '} />"
       end.join
     end
 
     def self.registered(_base)
+	warn("[DEBUG] >>> Entering registered(_base=<#{_base.class}>)")
       puts "WARNING: #{self} is a helpers module, not an extension."
     end
   end

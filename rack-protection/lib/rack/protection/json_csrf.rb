@@ -24,35 +24,44 @@ module Rack
       alias react deny
 
       def call(env)
+		warn("[DEBUG] >>> Entering call(env=<#{env.class}>)")
         request               = Request.new(env)
         status, headers, body = app.call(env)
 
+		warn("[DEBUG] call(env=<#{env.class}>): request → <#{request.class}>")
         if has_vector?(request, headers)
           warn env, "attack prevented by #{self.class}"
 
           react_and_close(env, body) or [status, headers, body]
         else
           [status, headers, body]
+		warn("[DEBUG] <<< Exiting call(env=<#{env.class}>)")
         end
       end
 
       def has_vector?(request, headers)
+		warn("[DEBUG] >>> Entering has_vector?(request=<#{request.class}>,headers=<#{headers.class}>)")
         return false if request.xhr?
         return false if options[:allow_if]&.call(request.env)
+		warn("[DEBUG] <<< Exiting has_vector?(request=<#{request.class}>,headers=<#{headers.class}>)")
         return false unless headers['content-type'].to_s.split(';', 2).first =~ %r{^\s*application/json\s*$}
 
         origin(request.env).nil? and referrer(request.env) != request.host
       end
 
       def react_and_close(env, body)
+		warn("[DEBUG] >>> Entering react_and_close(env=<#{env.class}>,body=<#{body.class}>)")
         reaction = react(env)
 
+		warn("[DEBUG] react_and_close(env=<#{env.class}>,body=<#{body.class}>): reaction → <#{reaction.class}>")
         close_body(body) if reaction
 
+		warn("[DEBUG] <<< Exiting react_and_close(env=<#{env.class}>,body=<#{body.class}>)")
         reaction
       end
 
       def close_body(body)
+		warn("[DEBUG] >>> Entering close_body(body=<#{body.class}>)")
         body.close if body.respond_to?(:close)
       end
     end

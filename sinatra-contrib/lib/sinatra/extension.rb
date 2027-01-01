@@ -49,41 +49,52 @@ module Sinatra
   # <tt>Sinatra::Base.register</tt>.
   module Extension
     def self.new(&block)
+	warn("[DEBUG] >>> Entering new(block=<#{block.class}>)")
       ext = Module.new.extend(self)
       ext.class_eval(&block)
+	warn("[DEBUG] new(block=<#{block.class}>): ext → <#{ext.class}>")
+      warn("[DEBUG] <<< Exiting new(block=<#{block.class}>)")
       ext
     end
 
     def settings
+	warn("[DEBUG] >>> Entering settings()")
       self
     end
 
     def configure(*args, &block)
+	warn("[DEBUG] >>> Entering configure(args=<#{args.class}>,block=<#{block.class}>)")
       record(:configure, *args) { |c| c.instance_exec(c, &block) }
     end
 
     def registered(base = nil, &block)
+	warn("[DEBUG] >>> Entering registered(base=<#{base.class}>,block=<#{block.class}>)")
       base ? replay(base) : record(:class_eval, &block)
     end
 
     private
 
     def record(method, *args, &block)
+	warn("[DEBUG] >>> Entering record(method=#{method},args=<#{args.class}>,block=<#{block.class}>)")
       recorded_methods << [method, args, block]
     end
 
     def replay(object)
+	warn("[DEBUG] >>> Entering replay(object=<#{object.class}>)")
       recorded_methods.each { |m, a, b| object.send(m, *a, &b) }
     end
 
     def recorded_methods
+	warn("[DEBUG] >>> Entering recorded_methods()")
       @recorded_methods ||= []
     end
 
     def method_missing(method, *args, &block)
+	warn("[DEBUG] >>> Entering method_missing(method=#{method},args=<#{args.class}>,block=<#{block.class}>)")
       return super unless Sinatra::Base.respond_to? method
 
       record(method, *args, &block)
+	warn("[DEBUG] <<< Exiting method_missing(method=#{method},args=<#{args.class}>,block=<#{block.class}>)")
       DontCall.new(method)
     end
 

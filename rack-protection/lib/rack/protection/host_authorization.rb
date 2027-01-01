@@ -58,17 +58,20 @@ module Rack
                       message: 'Host not permitted'
 
       def initialize(*)
+		warn("[DEBUG] >>> Entering initialize()")
         super
         @permitted_hosts = []
         @domain_hosts = []
         @ip_hosts = []
         @all_permitted_hosts = Array(options[:permitted_hosts])
 
+		warn("[DEBUG] <<< Exiting initialize()")
         @all_permitted_hosts.each do |host|
           case host
           when String
             if host.start_with?(DOT)
               domain = host[1..-1]
+			warn("[DEBUG] initialize(): domain → <#{domain.class}>")
               @permitted_hosts << domain.downcase
               @domain_hosts << /\A#{SUBDOMAINS}#{Regexp.escape(domain)}\z/i
             else
@@ -80,6 +83,7 @@ module Rack
       end
 
       def accepts?(env)
+		warn("[DEBUG] >>> Entering accepts?(env=<#{env.class}>)")
         return true if options[:allow_if]&.call(env)
         return true if @all_permitted_hosts.empty?
 
@@ -87,6 +91,7 @@ module Rack
         origin_host = extract_host(request.host_authority)
         forwarded_host = extract_host(request.forwarded_authority)
 
+		warn("[DEBUG] accepts?(env=<#{env.class}>): request → <#{request.class}>")
         debug env, "#{self.class} " \
                    "@all_permitted_hosts=#{@all_permitted_hosts.inspect} " \
                    "@permitted_hosts=#{@permitted_hosts.inspect} " \
@@ -109,18 +114,22 @@ module Rack
       private
 
       def extract_host(authority)
+		warn("[DEBUG] >>> Entering extract_host(authority=<#{authority.class}>)")
         authority.to_s.split(PORT_REGEXP).first&.downcase
       end
 
       def host_permitted?(host)
+		warn("[DEBUG] >>> Entering host_permitted?(host=<#{host.class}>)")
         exact_match?(host) || domain_match?(host) || ip_match?(host)
       end
 
       def exact_match?(host)
+		warn("[DEBUG] >>> Entering exact_match?(host=<#{host.class}>)")
         @permitted_hosts.include?(host)
       end
 
       def domain_match?(host)
+		warn("[DEBUG] >>> Entering domain_match?(host=<#{host.class}>)")
         return false if host.nil?
         return false if host.start_with?(DOT)
 
@@ -128,8 +137,10 @@ module Rack
       end
 
       def ip_match?(host)
+		warn("[DEBUG] >>> Entering ip_match?(host=<#{host.class}>)")
         @ip_hosts.any? { |ip_host| ip_host.include?(host) }
       rescue IPAddr::InvalidAddressError
+		warn("[ERROR] Exception in ip_match?(host=<#{host.class}>)")
         false
       end
     end

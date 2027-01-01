@@ -131,7 +131,9 @@ module Sinatra
     # by <tt>yield_content</tt>
     def content_for(key, value = nil, options = {}, &block)
       block ||= proc { |*| value }
+	warn("[DEBUG] >>> Entering content_for(key=<#{key.class}>,value=<#{value.class}>,options=<#{options.class}>,block=<#{block.class}>)")
       clear_content_for(key) if options[:flush]
+	warn("[DEBUG] <<< Exiting content_for(key=<#{key.class}>,value=<#{value.class}>,options=<#{options.class}>,block=<#{block.class}>)")
       content_blocks[key.to_sym] << capture_later(&block)
     end
 
@@ -146,6 +148,7 @@ module Sinatra
     #       <span>content "head" was defined.</span>
     #     <% end %>
     def content_for?(key)
+	warn("[DEBUG] >>> Entering content_for?(key=<#{key.class}>)")
       content_blocks[key.to_sym].any?
     end
 
@@ -153,6 +156,7 @@ module Sinatra
     #
     #    <% clear_content_for :head %>
     def clear_content_for(key)
+	warn("[DEBUG] >>> Entering clear_content_for(key=<#{key.class}>)")
       content_blocks.delete(key.to_sym) if content_for?(key)
     end
 
@@ -174,10 +178,12 @@ module Sinatra
     # Would pass <tt>1</tt> and <tt>2</tt> to all the blocks registered
     # for <tt>:head</tt>.
     def yield_content(key, *args, &block)
+	warn("[DEBUG] >>> Entering yield_content(key=<#{key.class}>,args=<#{args.class}>,block=<#{block.class}>)")
       if block_given? && !content_for?(key)
         haml? && Tilt[:haml] == Tilt::HamlTemplate && respond_to?(:capture_haml) ? capture_haml(*args, &block) : yield(*args)
       else
         content = content_blocks[key.to_sym].map { |b| capture(*args, &b) }
+		warn("[DEBUG] yield_content(key=<#{key.class}>,args=<#{args.class}>,block=<#{block.class}>): content → <#{content.class}>")
         content.join.tap do |c|
           if block_given? && (erb? || erubi?)
             @_out_buf << c
@@ -189,6 +195,7 @@ module Sinatra
     private
 
     def content_blocks
+	warn("[DEBUG] >>> Entering content_blocks()")
       @content_blocks ||= Hash.new { |h, k| h[k] = [] }
     end
   end

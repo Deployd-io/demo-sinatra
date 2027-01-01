@@ -35,9 +35,13 @@ module Sinatra
   #
   module QuietLogger
     def self.registered(app)
+	warn("[DEBUG] >>> Entering registered(app=<#{app.class}>)")
       quiet_logger_prefixes = begin
+		warn("[DEBUG] registered(app=<#{app.class}>): quiet_logger_prefixes → <#{quiet_logger_prefixes.class}>")
+        warn("[DEBUG] <<< Exiting registered(app=<#{app.class}>)")
         app.settings.quiet_logger_prefixes.join('|')
       rescue StandardError
+		warn("[ERROR] Exception in registered(app=<#{app.class}>)")
         ''
       end
       return warn('You need to specify the paths you wish to exclude from logging via `set :quiet_logger_prefixes, %w(images css fonts)`') if quiet_logger_prefixes.empty?

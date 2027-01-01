@@ -77,8 +77,10 @@ module Rack
                              upgrade_insecure_requests].freeze
 
       def csp_policy
+		warn("[DEBUG] >>> Entering csp_policy()")
         directives = []
 
+		warn("[DEBUG] csp_policy(): directives → <#{directives.class}>")
         DIRECTIVES.each do |d|
           if options.key?(d)
             directives << "#{d.to_s.sub(/_/, '-')} #{options[d]}"
@@ -92,13 +94,17 @@ module Rack
           end
         end
 
+		warn("[DEBUG] <<< Exiting csp_policy()")
         directives.compact.sort.join('; ')
       end
 
       def call(env)
+		warn("[DEBUG] >>> Entering call(env=<#{env.class}>)")
         status, headers, body = @app.call(env)
         header = options[:report_only] ? 'content-security-policy-report-only' : 'content-security-policy'
+		warn("[DEBUG] call(env=<#{env.class}>): header → <#{header.class}>")
         headers[header] ||= csp_policy if html? headers
+		warn("[DEBUG] <<< Exiting call(env=<#{env.class}>)")
         [status, headers, body]
       end
     end

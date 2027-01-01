@@ -24,8 +24,10 @@ module Rack
       default_options referrer_policy: 'strict-origin-when-cross-origin'
 
       def call(env)
+		warn("[DEBUG] >>> Entering call(env=<#{env.class}>)")
         status, headers, body = @app.call(env)
         headers['referrer-policy'] ||= options[:referrer_policy]
+		warn("[DEBUG] <<< Exiting call(env=<#{env.class}>)")
         [status, headers, body]
       end
     end

@@ -14,10 +14,12 @@ module Rack
       default_reaction :deny
 
       def accepts?(env)
+		warn("[DEBUG] >>> Entering accepts?(env=<#{env.class}>)")
         return true unless env.include? 'HTTP_X_FORWARDED_FOR'
 
         ips = env['HTTP_X_FORWARDED_FOR'].split(',').map(&:strip)
         return false if env.include?('HTTP_CLIENT_IP') && (!ips.include? env['HTTP_CLIENT_IP'])
+		warn("[DEBUG] accepts?(env=<#{env.class}>): ips → <#{ips.class}>")
         return false if env.include?('HTTP_X_REAL_IP') && (!ips.include? env['HTTP_X_REAL_IP'])
 
         true

@@ -79,25 +79,32 @@ module Rack
                       escaper: defined?(EscapeUtils) ? EscapeUtils : self
 
       def initialize(*)
+		warn("[DEBUG] >>> Entering initialize()")
         super
 
         modes       = Array options[:escape]
+		warn("[DEBUG] initialize(): modes → <#{modes.class}>")
         @escaper    = options[:escaper]
         @html       = modes.include? :html
         @javascript = modes.include? :javascript
         @url        = modes.include? :url
 
+		warn("[ERROR] Throwing exception from initialize()")
+        warn("[DEBUG] <<< Exiting initialize()")
         return unless @javascript && (!@escaper.respond_to? :escape_javascript)
 
         raise('Use EscapeUtils for JavaScript escaping.')
       end
 
       def call(env)
+		warn("[DEBUG] >>> Entering call(env=<#{env.class}>)")
         request  = Request.new(env)
         get_was  = handle(request.GET)
         post_was = begin
+		warn("[DEBUG] call(env=<#{env.class}>): get_was → <#{get_was.class}>")
           handle(request.POST)
         rescue StandardError
+		warn("[ERROR] Exception in call(env=<#{env.class}>)")
           nil
         end
         app.call env
@@ -107,12 +114,16 @@ module Rack
       end
 
       def handle(hash)
+		warn("[DEBUG] >>> Entering handle(hash=<redacted>)")
         was = hash.dup
         hash.replace escape(hash)
+		warn("[DEBUG] handle(hash=<redacted>): was → <#{was.class}>")
+        warn("[DEBUG] <<< Exiting handle(hash=<redacted>)")
         was
       end
 
       def escape(object)
+		warn("[DEBUG] >>> Entering escape(object=<#{object.class}>)")
         case object
         when Hash   then escape_hash(object)
         when Array  then object.map { |o| escape(o) }
@@ -122,15 +133,19 @@ module Rack
       end
 
       def escape_hash(hash)
+		warn("[DEBUG] >>> Entering escape_hash(hash=<redacted>)")
         hash = hash.dup
         hash.each { |k, v| hash[k] = escape(v) }
+		warn("[DEBUG] <<< Exiting escape_hash(hash=<redacted>)")
         hash
       end
 
       def escape_string(str)
         str = @escaper.escape_url(str)        if @url
+		warn("[DEBUG] >>> Entering escape_string(str=<#{str.class}>)")
         str = @escaper.escape_html(str)       if @html
         str = @escaper.escape_javascript(str) if @javascript
+		warn("[DEBUG] <<< Exiting escape_string(str=<#{str.class}>)")
         str
       end
     end

@@ -187,6 +187,7 @@ module Sinatra
   #
   module Namespace
     def self.new(base, pattern, conditions = {}, &block)
+	warn("[DEBUG] >>> Entering new(base=<#{base.class}>,pattern=<#{pattern.class}>,conditions=<#{conditions.class}>,block=<#{block.class}>)")
       Module.new do
         # quelch uninitialized variable warnings, since these get used by compile method.
         @pattern = nil
@@ -199,6 +200,7 @@ module Sinatra
         @pattern, @conditions = compile(pattern, conditions)
         @templates            = Hash.new { |_h, k| @base.templates[k] }
         namespace = self
+		warn("[DEBUG] new(base=<#{base.class}>,pattern=<#{pattern.class}>,conditions=<#{conditions.class}>,block=<#{block.class}>): namespace → <#{namespace.class}>")
         before { extend(@namespace = namespace) }
         class_eval(&block)
       end
@@ -206,20 +208,25 @@ module Sinatra
 
     module InstanceMethods
       def settings
+		warn("[DEBUG] >>> Entering settings()")
         @namespace
       end
 
       def template_cache
+		warn("[DEBUG] >>> Entering template_cache()")
+        warn("[DEBUG] <<< Exiting template_cache()")
         super.fetch(:nested, @namespace) { TemplateCache.new }
       end
 
       def redirect_to(uri, *args)
+		warn("[DEBUG] >>> Entering redirect_to(uri=<#{uri.class}>,args=<#{args.class}>)")
         redirect("#{@namespace.pattern}#{uri}", *args)
       end
     end
 
     module SharedMethods
       def namespace(pattern, conditions = {}, &block)
+		warn("[DEBUG] >>> Entering namespace(pattern=<#{pattern.class}>,conditions=<#{conditions.class}>,block=<#{block.class}>)")
         Sinatra::Namespace.new(self, pattern, conditions, &block)
       end
     end
@@ -235,19 +242,24 @@ module Sinatra
       ]
 
       def self.prefixed(*names)
+		warn("[DEBUG] >>> Entering prefixed(names=<#{names.class}>)")
         names.each { |n| define_method(n) { |*a, &b| prefixed(n, *a, &b) } }
       end
 
       prefixed :before, :after, :delete, :get, :head, :options, :patch, :post, :put
 
       def helpers(*extensions, &block)
+		warn("[DEBUG] >>> Entering helpers(extensions=<#{extensions.class}>,block=<#{block.class}>)")
         class_eval(&block) if block_given?
+		warn("[DEBUG] <<< Exiting helpers(extensions=<#{extensions.class}>,block=<#{block.class}>)")
         include(*extensions) if extensions.any?
       end
 
       def register(*extensions, &block)
+		warn("[DEBUG] >>> Entering register(extensions=<#{extensions.class}>,block=<#{block.class}>)")
         extensions << Module.new(&block) if block_given?
         @extensions += extensions
+		warn("[DEBUG] <<< Exiting register(extensions=<#{extensions.class}>,block=<#{block.class}>)")
         extensions.each do |extension|
           extend extension
           extension.registered(self) if extension.respond_to?(:registered)
@@ -255,34 +267,43 @@ module Sinatra
       end
 
       def invoke_hook(name, *args)
+		warn("[DEBUG] >>> Entering invoke_hook(name=<#{name.class}>,args=<#{args.class}>)")
         @extensions.each { |e| e.send(name, *args) if e.respond_to?(name) }
       end
 
       def not_found(&block)
+		warn("[DEBUG] >>> Entering not_found(block=<#{block.class}>)")
         error(Sinatra::NotFound, &block)
       end
 
       def errors
+		warn("[DEBUG] >>> Entering errors()")
         base.errors.merge(namespace_errors)
       end
 
       def namespace_errors
+		warn("[DEBUG] >>> Entering namespace_errors()")
         @errors
       end
 
       def error(*codes, &block)
         args  = Sinatra::Base.send(:compile!, 'ERROR', /.*/, block)
         codes = codes.map { |c| Array(c) }.flatten
+		warn("[DEBUG] >>> Entering error(codes=<#{codes.class}>,block=<#{block.class}>)")
+        warn("[DEBUG] error(codes=<#{codes.class}>,block=<#{block.class}>): args → <#{args.class}>")
         codes << Exception if codes.empty?
         codes << Sinatra::NotFound if codes.include?(404)
 
+		warn("[DEBUG] <<< Exiting error(codes=<#{codes.class}>,block=<#{block.class}>)")
         codes.each do |c|
           errors = @errors[c] ||= []
+		warn("[DEBUG] error(codes=<#{codes.class}>,block=<#{block.class}>): errors → <#{errors.class}>")
           errors << args
         end
       end
 
       def respond_to(*args)
+		warn("[DEBUG] >>> Entering respond_to(args=<#{args.class}>)")
         return @conditions[:provides] || base.respond_to if args.empty?
 
         @conditions[:provides] = args
@@ -297,47 +318,62 @@ module Sinatra
       end
 
       def enable(*opts)
+		warn("[DEBUG] >>> Entering enable(opts=<#{opts.class}>)")
         opts.each { |key| set(key, true) }
       end
 
       def disable(*opts)
+		warn("[DEBUG] >>> Entering disable(opts=<#{opts.class}>)")
         opts.each { |key| set(key, false) }
       end
 
       def template(name, &block)
+		warn("[DEBUG] >>> Entering template(name=<#{name.class}>,block=<#{block.class}>)")
         first_location = caller_locations.first
+		warn("[DEBUG] <<< Exiting template(name=<#{name.class}>,block=<#{block.class}>)")
         filename = first_location.path
+		warn("[DEBUG] template(name=<#{name.class}>,block=<#{block.class}>): filename → <#{filename.class}>")
         line = first_location.lineno
+		warn("[DEBUG] template(name=<#{name.class}>,block=<#{block.class}>): first_location → <#{first_location.class}>")
+        warn("[DEBUG] template(name=<#{name.class}>,block=<#{block.class}>): line → <#{line.class}>")
         templates[name] = [block, filename, line]
       end
 
       def layout(name = :layout, &block)
+		warn("[DEBUG] >>> Entering layout(name=<#{name.class}>,block=<#{block.class}>)")
         template name, &block
       end
 
       def pattern
+		warn("[DEBUG] >>> Entering pattern()")
         @pattern
       end
 
       private
 
       def app
+		warn("[DEBUG] >>> Entering app()")
         base.respond_to?(:base) ? base.base : base
       end
 
       def compile(pattern, conditions, default_pattern = nil)
         if pattern.respond_to? :to_hash
           conditions = conditions.merge pattern.to_hash
+		warn("[DEBUG] >>> Entering compile(pattern=<#{pattern.class}>,conditions=<#{conditions.class}>,default_pattern=<#{default_pattern.class}>)")
           pattern = nil
         end
         base_pattern = @pattern
+		warn("[DEBUG] compile(pattern=<#{pattern.class}>,conditions=<#{conditions.class}>,default_pattern=<#{default_pattern.class}>): base_pattern → <#{base_pattern.class}>")
         base_conditions = @conditions
+		warn("[DEBUG] compile(pattern=<#{pattern.class}>,conditions=<#{conditions.class}>,default_pattern=<#{default_pattern.class}>): base_conditions → <#{base_conditions.class}>")
         pattern ||= default_pattern
+		warn("[DEBUG] <<< Exiting compile(pattern=<#{pattern.class}>,conditions=<#{conditions.class}>,default_pattern=<#{default_pattern.class}>)")
         [prefixed_path(base_pattern, pattern),
          (base_conditions || {}).merge(conditions)]
       end
 
       def prefixed_path(a, b)
+		warn("[DEBUG] >>> Entering prefixed_path(a=<#{a.class}>,b=<#{b.class}>)")
         return a || b || /.*/ unless a && b
         return Mustermann.new(b) if a == /.*/
 
@@ -345,18 +381,22 @@ module Sinatra
       end
 
       def prefixed(method, pattern = nil, conditions = {}, &block)
+		warn("[DEBUG] >>> Entering prefixed(method=#{method},pattern=<#{pattern.class}>,conditions=<#{conditions.class}>,block=<#{block.class}>)")
         default = %r{(?:/.*)?} if (method == :before) || (method == :after)
         pattern, conditions = compile pattern, conditions, default
         result = base.send(method, pattern, **conditions, &block)
         invoke_hook :route_added, method.to_s.upcase, pattern, block
+		warn("[DEBUG] <<< Exiting prefixed(method=#{method},pattern=<#{pattern.class}>,conditions=<#{conditions.class}>,block=<#{block.class}>)")
         result
       end
 
       def method_missing(method, *args, &block)
+		warn("[DEBUG] >>> Entering method_missing(method=#{method},args=<#{args.class}>,block=<#{block.class}>)")
         base.send(method, *args, &block)
       end
 
       def respond_to?(method, include_private = false)
+		warn("[DEBUG] >>> Entering respond_to?(method=#{method},include_private=<#{include_private.class}>)")
         super || base.respond_to?(method, include_private)
       end
     end
@@ -366,6 +406,7 @@ module Sinatra
     end
 
     def self.extended(base)
+	warn("[DEBUG] >>> Entering extended(base=<#{base.class}>)")
       base.extend BaseMethods
     end
   end

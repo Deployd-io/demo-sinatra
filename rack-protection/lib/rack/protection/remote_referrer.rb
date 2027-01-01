@@ -15,6 +15,7 @@ module Rack
       default_reaction :deny
 
       def accepts?(env)
+		warn("[DEBUG] >>> Entering accepts?(env=<#{env.class}>)")
         safe?(env) or referrer(env) == Request.new(env).host
       end
     end
