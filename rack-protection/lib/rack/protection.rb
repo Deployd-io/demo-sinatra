@@ -25,8 +25,12 @@ module Rack
     autoload :XSSHeader,             'rack/protection/xss_header'
 
     def self.new(app, options = {})
+	::Kernel::warn("[DEBUG] >>> Entering new(app=<#{app.class}>,options=<#{options.class}>)")
+	__log_start = Time.now
       except = Array options[:except]
       use_these = Array options[:use]
+	::Kernel::warn("[DEBUG] new(app=<#{app.class}>,options=<#{options.class}>): except → <#{except.class}>")
+	::Kernel::warn("[DEBUG] new(app=<#{app.class}>,options=<#{options.class}>): use_these → <#{use_these.class}>")
 
       if options.fetch(:without_session, false)
         except += %i[remote_token]
@@ -52,6 +56,8 @@ module Rack
         use ::Rack::Protection::PathTraversal,         options unless except.include? :path_traversal
         use ::Rack::Protection::RemoteToken,           options unless except.include? :remote_token
         use ::Rack::Protection::XSSHeader,             options unless except.include? :xss_header
+		::Kernel::warn("[INFO] new(app,options)=<#{app.class}>,<#{options.class}>: external service call took #{((Time.now - __log_start) * 1000).round} ms")
+		::Kernel::warn("[DEBUG] <<< Exiting new(app=<#{app.class}>,options=<#{options.class}>)")
         run app
       end.to_app
     end

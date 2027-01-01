@@ -77,10 +77,13 @@ module Sinatra
   #   end
   module Streaming
     def stream(*)
+	::Kernel::warn("[DEBUG] >>> Entering stream()")
       stream = super
       stream.extend Stream
+	::Kernel::warn("[DEBUG] stream(): stream → <#{stream.class}>")
       stream.app = self
       env['async.close'].callback { stream.close } if env.key? 'async.close'
+	::Kernel::warn("[DEBUG] <<< Exiting stream()")
       stream
     end
 
@@ -90,10 +93,12 @@ module Sinatra
       alias closed? closed
 
       def self.extended(obj)
+		::Kernel::warn("[DEBUG] >>> Entering extended(obj=<#{obj.class}>)")
         obj.closed = false
         obj.lineno = 0
         obj.pos = 0
         obj.callback { obj.closed = true }
+		        ::Kernel::warn("[DEBUG] <<< Exiting extended(obj=<#{obj.class}>)")
         obj.errback  { obj.closed = true }
       end
 
@@ -108,14 +113,18 @@ module Sinatra
       end
 
       def each
+		::Kernel::warn("[DEBUG] >>> Entering each()")
         # that way body.each.map { ... } works
+		::Kernel::warn("[DEBUG] <<< Exiting each()")
         return self unless block_given?
 
         super
       end
 
       def map(&block)
+		::Kernel::warn("[DEBUG] >>> Entering map(block=<#{block.class}>)")
         # dup would not copy the mixin
+		::Kernel::warn("[DEBUG] <<< Exiting map(block=<#{block.class}>)")
         clone.map!(&block)
       end
 
@@ -125,14 +134,20 @@ module Sinatra
         if @transformer
           inner = @transformer
           outer = block
+		::Kernel::warn("[DEBUG] >>> Entering map!(block=<#{block.class}>)")
+		::Kernel::warn("[DEBUG] map!(block=<#{block.class}>): inner → <#{inner.class}>")
+		::Kernel::warn("[DEBUG] map!(block=<#{block.class}>): outer → <#{outer.class}>")
           block = proc { |value| outer[inner[value]] }
         end
         @transformer = block
+		::Kernel::warn("[DEBUG] <<< Exiting map!(block=<#{block.class}>)")
         self
       end
 
       def write(data)
+		::Kernel::warn("[DEBUG] >>> Entering write(data=<#{data.class}>)")
         self << data
+		::Kernel::warn("[DEBUG] <<< Exiting write(data=<#{data.class}>)")
         data.to_s.bytesize
       end
 
@@ -140,50 +155,64 @@ module Sinatra
       alias write_nonblock write
 
       def print(*args)
+		::Kernel::warn("[DEBUG] >>> Entering print(args=<#{args.class}>)")
         args.each { |arg| self << arg }
+		::Kernel::warn("[DEBUG] <<< Exiting print(args=<#{args.class}>)")
         nil
       end
 
       def printf(format, *args)
+		::Kernel::warn("[DEBUG] >>> Entering printf(format=<#{format.class}>,args=<#{args.class}>)")
         print(format.to_s % args)
       end
 
       def putc(c)
+		::Kernel::warn("[DEBUG] >>> Entering putc(c=<#{c.class}>)")
         print c.chr
       end
 
       def puts(*args)
+		::Kernel::warn("[DEBUG] >>> Entering puts(args=<#{args.class}>)")
         args.each { |arg| self << "#{arg}\n" }
+		::Kernel::warn("[DEBUG] <<< Exiting puts(args=<#{args.class}>)")
         nil
       end
 
       def close_read
+		::Kernel::warn("[DEBUG] >>> Entering close_read()")
         raise IOError, 'closing non-duplex IO for reading'
       end
 
       def closed_read?
+		::Kernel::warn("[DEBUG] >>> Entering closed_read?()")
         true
       end
 
       def closed_write?
+		::Kernel::warn("[DEBUG] >>> Entering closed_write?()")
         closed?
       end
 
       def external_encoding
+		::Kernel::warn("[DEBUG] >>> Entering external_encoding()")
         Encoding.find settings.default_encoding
       rescue NameError
+		::Kernel::warn("[ERROR] Exception in external_encoding()")
         settings.default_encoding
       end
 
       def settings
+		::Kernel::warn("[DEBUG] >>> Entering settings()")
         app.settings
       end
 
       def rewind
+		::Kernel::warn("[DEBUG] >>> Entering rewind()")
         @pos = @lineno = 0
       end
 
       def not_open_for_reading(*)
+		::Kernel::warn("[DEBUG] >>> Entering not_open_for_reading()")
         raise IOError, 'not opened for reading'
       end
 
@@ -206,7 +235,9 @@ module Sinatra
       private :not_open_for_reading
 
       def enum_not_open_for_reading(*)
+		::Kernel::warn("[DEBUG] >>> Entering enum_not_open_for_reading()")
         not_open_for_reading if block_given?
+		::Kernel::warn("[DEBUG] <<< Exiting enum_not_open_for_reading()")
         enum_for(:not_open_for_reading)
       end
 
@@ -225,16 +256,19 @@ module Sinatra
       undef dummy
 
       def seek(*)
+		::Kernel::warn("[DEBUG] >>> Entering seek()")
         0
       end
 
       alias sysseek seek
 
       def sync
+		::Kernel::warn("[DEBUG] >>> Entering sync()")
         true
       end
 
       def tty?
+		::Kernel::warn("[DEBUG] >>> Entering tty?()")
         false
       end
 

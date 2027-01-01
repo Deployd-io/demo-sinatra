@@ -85,17 +85,22 @@ module Sinatra
     include Sinatra::EngineTracking
 
     def capture(*args, &block)
+	::Kernel::warn("[DEBUG] >>> Entering capture(args=<#{args.class}>,block=<#{block.class}>)")
       return block[*args] if ruby?
 
       if haml? && Tilt[:haml] == Tilt::HamlTemplate && defined?(Haml::Buffer)
         buffer = Haml::Buffer.new(nil, Haml::Options.new.for_buffer)
+		::Kernel::warn("[DEBUG] capture(args=<#{args.class}>,block=<#{block.class}>): buffer → <#{buffer.class}>")
         with_haml_buffer(buffer) { capture_haml(*args, &block) }
       else
         buf_was = @_out_buf
+		::Kernel::warn("[DEBUG] capture(args=<#{args.class}>,block=<#{block.class}>): buf_was → <#{buf_was.class}>")
         @_out_buf = +''
         begin
           raw = block[*args]
+		::Kernel::warn("[DEBUG] capture(args=<#{args.class}>,block=<#{block.class}>): raw → <#{raw.class}>")
           captured = block.binding.eval('@_out_buf')
+		::Kernel::warn("[DEBUG] capture(args=<#{args.class}>,block=<#{block.class}>): captured → <#{captured.class}>")
           captured.empty? ? raw : captured
         ensure
           @_out_buf = buf_was
@@ -104,7 +109,10 @@ module Sinatra
     end
 
     def capture_later(&block)
+	::Kernel::warn("[DEBUG] >>> Entering capture_later(block=<#{block.class}>)")
       engine = current_engine
+	::Kernel::warn("[DEBUG] capture_later(block=<#{block.class}>): engine → <#{engine.class}>")
+	::Kernel::warn("[DEBUG] <<< Exiting capture_later(block=<#{block.class}>)")
       proc { |*a| with_engine(engine) { @capture = capture(*a, &block) } }
     end
   end

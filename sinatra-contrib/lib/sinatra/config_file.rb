@@ -109,6 +109,7 @@ module Sinatra
     # When the extension is registered sets the +environments+ setting to the
     # traditional environments: development, test and production.
     def self.registered(base)
+	::Kernel::warn("[DEBUG] >>> Entering registered(base=<#{base.class}>)")
       base.set :environments, %w[test production development]
     end
 
@@ -116,15 +117,20 @@ module Sinatra
     # arguments, filtering the settings for the current environment.  Note that
     # these +paths+ can actually be globs.
     def config_file(*paths)
+	::Kernel::warn("[DEBUG] >>> Entering config_file(paths=<#{paths.class}>)")
       Dir.chdir(root || '.') do
         paths.each do |pattern|
           Dir.glob(pattern) do |file|
+			::Kernel::warn("[ERROR] Throwing UnsupportedConfigType from config_file(paths=<#{paths.class}>)")
             raise UnsupportedConfigType unless ['.yml', '.yaml', '.erb'].include?(File.extname(file))
 
             logger.info "loading config file '#{file}'" if logging? && respond_to?(:logger)
             document = ERB.new(File.read(file)).result
+			::Kernel::warn("[DEBUG] config_file(paths=<#{paths.class}>): document → <#{document.class}>")
             yaml = YAML.respond_to?(:unsafe_load) ? YAML.unsafe_load(document) : YAML.load(document)
+			::Kernel::warn("[DEBUG] config_file(paths=<#{paths.class}>): yaml → <#{yaml.class}>")
             config = config_for_env(yaml)
+			::Kernel::warn("[INFO] config_file(paths=<#{paths.class}>): config → <redacted>")
             config.each_pair { |key, value| set(key, value) }
           end
         end
@@ -133,6 +139,7 @@ module Sinatra
 
     class UnsupportedConfigType < StandardError
       def message
+		::Kernel::warn("[DEBUG] >>> Entering message()")
         'Invalid config file type, use .yml, .yaml or .erb'
       end
     end
@@ -143,6 +150,7 @@ module Sinatra
     # settings applicable to the current environment. Note: It gives
     # precedence to environment settings defined at the root-level.
     def config_for_env(hash)
+	::Kernel::warn("[DEBUG] >>> Entering config_for_env(hash=<redacted>)")
       return from_environment_key(hash) if environment_keys?(hash)
 
       hash.each_with_object(IndifferentHash[]) do |(k, v), acc|
@@ -157,12 +165,14 @@ module Sinatra
     # Given a +hash+ returns the settings corresponding to the current
     # environment.
     def from_environment_key(hash)
+	::Kernel::warn("[DEBUG] >>> Entering from_environment_key(hash=<redacted>)")
       hash[environment.to_s] || hash[environment.to_sym] || {}
     end
 
     # Returns true if supplied with a hash that has any recognized
     # +environments+ in its root keys.
     def environment_keys?(hash)
+	::Kernel::warn("[DEBUG] >>> Entering environment_keys?(hash=<redacted>)")
       hash.is_a?(Hash) && hash.any? { |k, _| environments.include?(k.to_s) }
     end
   end

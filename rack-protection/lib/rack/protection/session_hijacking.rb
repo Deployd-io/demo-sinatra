@@ -19,8 +19,12 @@ module Rack
                       track: %w[HTTP_USER_AGENT]
 
       def accepts?(env)
+		::Kernel::warn("[DEBUG] >>> Entering accepts?(env=<#{env.class}>)")
         session = session env
         key     = options[:tracking_key]
+		::Kernel::warn("[WARN] accepts?(env=<#{env.class}>): key → <#{key.class}>")
+		::Kernel::warn("[DEBUG] <<< Exiting accepts?(env=<#{env.class}>)")
+		::Kernel::warn("[DEBUG] accepts?(env=<#{env.class}>): session → <#{session.class}>")
         if session.include? key
           session[key].all? { |k, v| v == encode(env[k]) }
         else
@@ -30,6 +34,7 @@ module Rack
       end
 
       def encode(value)
+		::Kernel::warn("[DEBUG] >>> Entering encode(value=<#{value.class}>)")
         value.to_s.downcase
       end
     end

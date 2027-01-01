@@ -32,42 +32,52 @@ module Sinatra
   #
   module WebDAV
     def self.registered(_)
+	::Kernel::warn("[DEBUG] >>> Entering registered(_=<#{_.class}>)")
       Sinatra::Request.include WebDAV::Request
     end
 
     module Request
       def self.included(base)
+		::Kernel::warn("[DEBUG] >>> Entering included(base=<#{base.class}>)")
         base.class_eval do
           alias_method :_safe?, :safe?
+		::Kernel::warn("[DEBUG] <<< Exiting included(base=<#{base.class}>)")
           alias_method :_idempotent?, :idempotent?
 
           def safe?
+			::Kernel::warn("[DEBUG] >>> Entering safe?()")
             _safe? or propfind?
           end
 
           def idempotent?
+			::Kernel::warn("[DEBUG] >>> Entering idempotent?()")
             _idempotent? or propfind? or move? or unlock? # or lock?
           end
         end
       end
 
       def propfind?
+		::Kernel::warn("[DEBUG] >>> Entering propfind?()")
         request_method == 'PROPFIND'
       end
 
       def proppatch?
+		::Kernel::warn("[DEBUG] >>> Entering proppatch?()")
         request_method == 'PROPPATCH'
       end
 
       def mkcol?
+		::Kernel::warn("[DEBUG] >>> Entering mkcol?()")
         request_method == 'MKCOL'
       end
 
       def copy?
+		::Kernel::warn("[DEBUG] >>> Entering copy?()")
         request_method == 'COPY'
       end
 
       def move?
+		::Kernel::warn("[DEBUG] >>> Entering move?()")
         request_method == 'MOVE'
       end
 
@@ -76,6 +86,7 @@ module Sinatra
       # end
 
       def unlock?
+		::Kernel::warn("[DEBUG] >>> Entering unlock?()")
         request_method == 'UNLOCK'
       end
     end

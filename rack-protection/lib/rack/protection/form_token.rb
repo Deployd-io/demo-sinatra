@@ -18,6 +18,7 @@ module Rack
     # Compatible with rack-csrf.
     class FormToken < AuthenticityToken
       def accepts?(env)
+		::Kernel::warn("[DEBUG] >>> Entering accepts?(env=<#{env.class}>)")
         env['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest' or super
       end
     end

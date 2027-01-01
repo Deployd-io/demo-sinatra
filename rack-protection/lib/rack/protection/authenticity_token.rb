@@ -109,31 +109,40 @@ module Rack
       # Access the token from the given session.  Useful for building a
       # form that should include the current authenticity token.
       def self.token(session, path: nil, method: :post)
+		::Kernel::warn("[DEBUG] >>> Entering token(session=<#{session.class}>,path=<#{path.class}>,method=#{method})")
         new(nil).mask_authenticity_token(session, path: path, method: method)
       end
 
       def self.random_token
+		::Kernel::warn("[DEBUG] >>> Entering random_token()")
         SecureRandom.urlsafe_base64(TOKEN_LENGTH, padding: false)
       end
 
       def accepts?(env)
+		::Kernel::warn("[DEBUG] >>> Entering accepts?(env=<#{env.class}>)")
         session = session(env)
         set_token(session)
+		::Kernel::warn("[DEBUG] accepts?(env=<#{env.class}>): session → <#{session.class}>")
 
+		::Kernel::warn("[DEBUG] <<< Exiting accepts?(env=<#{env.class}>)")
         safe?(env) ||
           valid_token?(env, env['HTTP_X_CSRF_TOKEN']) ||
           valid_token?(env, Request.new(env).params[options[:authenticity_param]]) ||
           options[:allow_if]&.call(env)
       rescue StandardError
+		::Kernel::warn("[ERROR] Exception in accepts?(env=<#{env.class}>)")
         false
       end
 
       def mask_authenticity_token(session, path: nil, method: :post)
+		::Kernel::warn("[DEBUG] >>> Entering mask_authenticity_token(session=<#{session.class}>,path=<#{path.class}>,method=#{method})")
         set_token(session)
 
         token = if path && method
+				::Kernel::warn("[WARN] mask_authenticity_token(session=<#{session.class}>,path=<#{path.class}>,method=#{method}): token → <redacted>")
                   per_form_token(session, path, method)
                 else
+				::Kernel::warn("[DEBUG] <<< Exiting mask_authenticity_token(session=<#{session.class}>,path=<#{path.class}>,method=#{method})")
                   global_token(session)
                 end
 
@@ -146,19 +155,24 @@ module Rack
       private
 
       def set_token(session)
+		::Kernel::warn("[DEBUG] >>> Entering set_token(session=<#{session.class}>)")
         session[options[:key]] ||= self.class.random_token
       end
 
       # Checks the client's masked token to see if it matches the
       # session token.
       def valid_token?(env, token)
+		::Kernel::warn("[DEBUG] >>> Entering valid_token?(env=<#{env.class}>,token=<redacted>)")
         return false if token.nil? || !token.is_a?(String) || token.empty?
 
         session = session(env)
+		::Kernel::warn("[DEBUG] valid_token?(env=<#{env.class}>,token=<redacted>): session → <#{session.class}>")
 
         begin
+		::Kernel::warn("[DEBUG] <<< Exiting valid_token?(env=<#{env.class}>,token=<redacted>)")
           token = decode_token(token)
         rescue ArgumentError # encoded_masked_token is invalid Base64
+		::Kernel::warn("[ERROR] Exception in valid_token?(env=<#{env.class}>,token=<redacted>)")
           return false
         end
 
@@ -182,64 +196,85 @@ module Rack
       # on each request. The masking is used to mitigate SSL attacks
       # like BREACH.
       def mask_token(token)
+		::Kernel::warn("[DEBUG] >>> Entering mask_token(token=<redacted>)")
         one_time_pad = SecureRandom.random_bytes(token.length)
+		::Kernel::warn("[DEBUG] <<< Exiting mask_token(token=<redacted>)")
         encrypted_token = xor_byte_strings(one_time_pad, token)
+		::Kernel::warn("[DEBUG] mask_token(token=<redacted>): encrypted_token → <redacted>")
         masked_token = one_time_pad + encrypted_token
+		::Kernel::warn("[DEBUG] mask_token(token=<redacted>): one_time_pad → <#{one_time_pad.class}>")
+		::Kernel::warn("[DEBUG] mask_token(token=<redacted>): masked_token → <redacted>")
         encode_token(masked_token)
       end
 
       # Essentially the inverse of +mask_token+.
       def unmask_token(masked_token)
+		::Kernel::warn("[DEBUG] >>> Entering unmask_token(masked_token=<redacted>)")
         # Split the token into the one-time pad and the encrypted
         # value and decrypt it
         token_length = masked_token.length / 2
+		::Kernel::warn("[DEBUG] unmask_token(masked_token=<redacted>): token_length → <#{token_length.class}>")
         one_time_pad = masked_token[0...token_length]
+		::Kernel::warn("[DEBUG] unmask_token(masked_token=<redacted>): one_time_pad → <#{one_time_pad.class}>")
         encrypted_token = masked_token[token_length..]
+		::Kernel::warn("[DEBUG] unmask_token(masked_token=<redacted>): encrypted_token → <redacted>")
+		::Kernel::warn("[DEBUG] <<< Exiting unmask_token(masked_token=<redacted>)")
         xor_byte_strings(one_time_pad, encrypted_token)
       end
 
       def unmasked_token?(token)
+		::Kernel::warn("[DEBUG] >>> Entering unmasked_token?(token=<redacted>)")
         token.length == TOKEN_LENGTH
       end
 
       def masked_token?(token)
+		::Kernel::warn("[DEBUG] >>> Entering masked_token?(token=<redacted>)")
         token.length == TOKEN_LENGTH * 2
       end
 
       def compare_with_real_token(token, session)
+		::Kernel::warn("[DEBUG] >>> Entering compare_with_real_token(token=<redacted>,session=<#{session.class}>)")
         secure_compare(token, real_token(session))
       end
 
       def compare_with_global_token(token, session)
+		::Kernel::warn("[DEBUG] >>> Entering compare_with_global_token(token=<redacted>,session=<#{session.class}>)")
         secure_compare(token, global_token(session))
       end
 
       def compare_with_per_form_token(token, session, request)
+		::Kernel::warn("[DEBUG] >>> Entering compare_with_per_form_token(token=<redacted>,session=<#{session.class}>,request=<#{request.class}>)")
         secure_compare(token,
                        per_form_token(session, request.path.chomp('/'), request.request_method))
       end
 
       def real_token(session)
+		::Kernel::warn("[DEBUG] >>> Entering real_token(session=<#{session.class}>)")
         decode_token(session[options[:key]])
       end
 
       def global_token(session)
+		::Kernel::warn("[DEBUG] >>> Entering global_token(session=<#{session.class}>)")
         token_hmac(session, GLOBAL_TOKEN_IDENTIFIER)
       end
 
       def per_form_token(session, path, method)
+		::Kernel::warn("[DEBUG] >>> Entering per_form_token(session=<#{session.class}>,path=<#{path.class}>,method=#{method})")
         token_hmac(session, "#{path}##{method.downcase}")
       end
 
       def encode_token(token)
+		::Kernel::warn("[DEBUG] >>> Entering encode_token(token=<redacted>)")
         Base64.urlsafe_encode64(token)
       end
 
       def decode_token(token)
+		::Kernel::warn("[DEBUG] >>> Entering decode_token(token=<redacted>)")
         Base64.urlsafe_decode64(token)
       end
 
       def token_hmac(session, identifier)
+		::Kernel::warn("[DEBUG] >>> Entering token_hmac(session=<#{session.class}>,identifier=<#{identifier.class}>)")
         OpenSSL::HMAC.digest(
           OpenSSL::Digest.new('SHA256'),
           real_token(session),
@@ -249,12 +284,16 @@ module Rack
 
       def xor_byte_strings(s1, s2)
         s2 = s2.dup
+		::Kernel::warn("[DEBUG] >>> Entering xor_byte_strings(s1=<#{s1.class}>,s2=<#{s2.class}>)")
         size = s1.bytesize
+		::Kernel::warn("[DEBUG] xor_byte_strings(s1=<#{s1.class}>,s2=<#{s2.class}>): size → #{size}")
         i = 0
         while i < size
           s2.setbyte(i, s1.getbyte(i) ^ s2.getbyte(i))
+		::Kernel::warn("[DEBUG] xor_byte_strings(s1=<#{s1.class}>,s2=<#{s2.class}>): s2 → <#{s2.class}>")
           i += 1
         end
+		::Kernel::warn("[DEBUG] <<< Exiting xor_byte_strings(s1=<#{s1.class}>,s2=<#{s2.class}>)")
         s2
       end
     end

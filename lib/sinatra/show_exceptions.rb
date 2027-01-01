@@ -16,18 +16,24 @@ module Sinatra
     def @@eats_errors.puts(*) end
 
     def initialize(app)
+	::Kernel::warn("[DEBUG] >>> Entering initialize(app=<#{app.class}>)")
       @app = app
     end
 
     def call(env)
+	::Kernel::warn("[DEBUG] >>> Entering call(env=<#{env.class}>)")
       @app.call(env)
     rescue Exception => e
+	::Kernel::warn("[ERROR] Exception in call(env=<#{env.class}>): <#{e.class}>")
       errors = env['rack.errors']
+	::Kernel::warn("[DEBUG] call(env=<#{env.class}>): errors → <#{errors.class}>")
       env['rack.errors'] = @@eats_errors
 
       if prefers_plain_text?(env)
         content_type = 'text/plain'
+		::Kernel::warn("[DEBUG] call(env=<#{env.class}>): content_type → #{content_type}")
         body = dump_exception(e)
+		::Kernel::warn("[DEBUG] call(env=<#{env.class}>): body → <#{body.class}>")
       else
         content_type = 'text/html'
         body = pretty(env, e)
@@ -46,21 +52,25 @@ module Sinatra
     end
 
     def template
+	::Kernel::warn("[DEBUG] >>> Entering template()")
       TEMPLATE
     end
 
     private
 
     def bad_request?(exception)
+	::Kernel::warn("[DEBUG] >>> Entering bad_request?(exception=<#{exception.class}>)")
       Sinatra::BadRequest === exception
     end
 
     def prefers_plain_text?(env)
+	::Kernel::warn("[DEBUG] >>> Entering prefers_plain_text?(env=<#{env.class}>)")
       Request.new(env).preferred_type('text/plain', 'text/html') != 'text/html' &&
         [/curl/].index { |item| item =~ env['HTTP_USER_AGENT'] }
     end
 
     def frame_class(frame)
+	::Kernel::warn("[DEBUG] >>> Entering frame_class(frame=<#{frame.class}>)")
       if frame.filename =~ %r{lib/sinatra.*\.rb}
         'framework'
       elsif (defined?(Gem) && frame.filename.include?(Gem.dir)) ||
